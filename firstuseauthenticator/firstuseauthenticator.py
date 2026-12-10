@@ -34,10 +34,10 @@ class CustomLoginHandler(LoginHandler):
     """
     custom_login_error = ''
 
-    def _render(self, login_error=None, username=None):
+    def _render(self, login_error=None, username=None, **kwargs):
         if self.custom_login_error:
             login_error = self.custom_login_error
-        return super()._render(login_error, username)
+        return super()._render(login_error=login_error, username=username, **kwargs)
 
 
 class ResetPasswordHandler(BaseHandler):

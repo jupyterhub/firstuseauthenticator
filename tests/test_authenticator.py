@@ -187,3 +187,32 @@ async def test_normalized_check(caplog, tmpcwd):
 
     # load again, should skip the
     auth3 = FirstUseAuthenticator()
+
+
+def test_custom_login_handler_forwards_kwargs(monkeypatch):
+    from firstuseauthenticator.firstuseauthenticator import CustomLoginHandler
+
+    captured = {}
+
+    def fake_super_render(self, login_error=None, username=None, **kwargs):
+        captured["login_error"] = login_error
+        captured["username"] = username
+        captured["kwargs"] = kwargs
+        return "rendered"
+
+    monkeypatch.setattr(CustomLoginHandler.__mro__[1], "_render", fake_super_render)
+
+    handler = CustomLoginHandler.__new__(CustomLoginHandler)
+    handler.custom_login_error = "Custom error"
+    result = handler._render(
+        login_error="Original error",
+        username="alice",
+        extra_context="custom_value",
+    )
+
+    assert result == "rendered"
+    assert captured == {
+        "login_error": "Custom error",
+        "username": "alice",
+        "kwargs": {"extra_context": "custom_value"},
+    }

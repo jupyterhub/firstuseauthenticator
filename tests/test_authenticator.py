@@ -187,3 +187,34 @@ async def test_normalized_check(caplog, tmpcwd):
 
     # load again, should skip the
     auth3 = FirstUseAuthenticator()
+
+
+@pytest.mark.parametrize(
+    "invalid_username",
+    [
+        "paul",
+        "user_with,comma",
+        "user_with space",
+        "user_/slash",
+        "",
+        ".",
+        "..",
+    ],
+)
+async def test_invalid_username_not_stored(tmpcwd, invalid_username):
+    auth = FirstUseAuthenticator(username_pattern=r"user_.+")
+
+    # Valid username succeeds and creates the password db entry
+    valid_result = await auth.authenticate(
+        mock.Mock(), {"username": "user_existing", "password": "validpassword"}
+    )
+    assert valid_result == "user_existing"
+
+    # Invalid username is rejected and not stored in the db
+    result = await auth.authenticate(
+        mock.Mock(), {"username": invalid_username, "password": "validpassword"}
+    )
+    assert result is None
+
+    with dbm.open(auth.dbm_path, "r") as db:
+        assert list(db.keys()) == [b"user_existing"]

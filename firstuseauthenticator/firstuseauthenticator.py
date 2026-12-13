@@ -305,6 +305,8 @@ class FirstUseAuthenticator(Authenticator):
 
     async def authenticate(self, handler, data):
         username = self.normalize_username(data["username"])
+        if not self.validate_username(username):
+            return None
         password = data["password"]
 
         if not self.create_users:
